@@ -20,7 +20,7 @@ Feel free to help out grow this project, I haven't been too active on this proje
 - [x] Castling
 - [x] Pawn trade
   - [ ] User input for preference
-- [ ] Win check
+- [x] Checkmate and stalemate detection with `BoardMap::outcome()`
 - [x] FEN string
   - [x] From
   - [x] To

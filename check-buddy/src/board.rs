@@ -15,6 +15,13 @@ use std::ops::{Deref, DerefMut, Sub};
 const RANKS: [char; 8] = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const FILES: [char; 8] = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
+/// Result when the side to move has no legal moves.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BoardOutcome {
+    Checkmate { winner: PieceColor },
+    Stalemate,
+}
+
 #[derive(Clone, Copy)]
 pub struct BoardMap {
     squares: [[Piece; 8]; 8],
@@ -960,6 +967,38 @@ impl BoardMap {
             self.set_piece(captured_pawn_pos, PAWN | opponent_color | 32);
         }
     }
+    /// Determine checkmate or stalemate for the side to move.
+    ///
+    /// Returns `None` if a legal move exists or the active king is missing.
+    /// Other draw conditions, such as repetition, are not evaluated.
+    pub fn outcome(&self) -> Option<BoardOutcome> {
+        let mut king = None;
+        for (rank, row) in self.squares.iter().enumerate() {
+            for (file, piece) in row.iter().enumerate() {
+                if !piece.is_piece() || piece.get_color() != self.active_color {
+                    continue;
+                }
+                let from = [rank, file];
+                if !self.gen_legal_positions(from).is_empty() {
+                    return None;
+                }
+                if piece.get_type() == Some(PieceType::King) {
+                    king = Some(from);
+                }
+            }
+        }
+
+        let opponent = match self.active_color {
+            PieceColor::White => PieceColor::Black,
+            PieceColor::Black => PieceColor::White,
+        };
+        if self.is_square_attacked_by(king?, opponent) {
+            Some(BoardOutcome::Checkmate { winner: opponent })
+        } else {
+            Some(BoardOutcome::Stalemate)
+        }
+    }
+
     /// generates all moves based on active color.
     pub fn gen_all_legal_moves(&self) -> Vec<PositionMove> {
         let mut legal_moves = vec![];
